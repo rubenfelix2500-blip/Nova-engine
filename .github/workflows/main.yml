@@ -1,0 +1,21 @@
+name: APK
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.9' }
+      - name: Compilar
+        run: |
+          for z in UnrealisticEngine5*.zip; do
+            if [ -f "$z" ]; then unzip -oq "$z"; fi
+          done
+          F=$(find . -name settings.gradle -exec grep -l "':app'" {} + | head -n 1)
+          if [ -z "$F" ]; then echo "Projeto nao encontrado"; ls -R; exit 1; fi
+          gradle -p "$(dirname "$F")" assembleDebug
+      - uses: actions/upload-artifact@v4
+        with: { name: apk, path: '**/build/outputs/apk/debug/*.apk' }
